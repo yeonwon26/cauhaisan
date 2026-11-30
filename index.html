@@ -1,0 +1,570 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Câu Mực & Câu Cá 3D Online</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#020813;color:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;overflow:hidden}
+#app{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.panel{background:rgba(7,22,44,.86);border:1.5px solid #38bdf8;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.65);backdrop-filter:blur(6px)}
+.top{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:5px;z-index:10;pointer-events:none}
+.tag{padding:6px 10px;font-size:clamp(11px,2.8vw,13px);font-weight:bold;color:#facc15}
+.env{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 38px);left:8px;right:8px;display:flex;flex-wrap:wrap;justify-content:space-between;background:rgba(5,16,32,.78);border:1px solid rgba(56,189,248,.35);padding:5px 10px;border-radius:8px;font-size:clamp(10px,2.5vw,12px);color:#bae6fd;z-index:10;pointer-events:none}
+.qmenu{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 74px);right:8px;display:flex;flex-direction:column;gap:6px;z-index:12}
+.qbtn{background:rgba(10,32,62,.9);border:1.5px solid #38bdf8;color:#e0f2fe;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer}
+.online-box{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 74px);left:8px;padding:6px 10px;font-size:11px;color:#86efac;z-index:10;pointer-events:none}
+.bot{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:10px;right:10px;max-width:660px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:12}
+.cbtn{background:#0c2d57;border:2px solid #38bdf8;color:#fff;padding:11px 12px;border-radius:10px;font-weight:bold;font-size:clamp(12px,3vw,14px);cursor:pointer}
+.main{background:linear-gradient(180deg,#0284c7,#0369a1);border-color:#facc15;padding:13px 20px;font-size:clamp(14px,3.5vw,16px);flex:1;max-width:240px}
+.bite{background:#dc2626;border-color:#fef08a;animation:pls .3s infinite alternate}
+@keyframes pls{from{transform:scale(1)}to{transform:scale(1.07)}}
+.on{background:#d97706;border-color:#fef08a}
+#tBox{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 118px);left:50%;transform:translateX(-50%);width:min(270px,72vw);padding:8px 12px;text-align:center;z-index:11;pointer-events:none}
+.tbar{position:relative;width:100%;height:14px;background:#0f172a;border-radius:6px;overflow:hidden;border:1.5px solid #38bdf8;margin:4px 0}
+#tFill{width:30%;height:100%;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444)}
+.tdng{position:absolute;top:0;right:0;width:25%;height:100%;border-left:2px dashed #fff;background:rgba(239,68,68,.35)}
+.modal{position:absolute;inset:0;background:rgba(2,8,19,.92);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:18px;text-align:center;z-index:50;overflow-y:auto}
+.hide{display:none!important}
+.cardBox{background:#0b2547;border:2px solid #38bdf8;border-radius:14px;padding:18px;max-width:430px;width:100%}
+.btn{background:#0284c7;color:#fff;border:2px solid #7dd3fc;padding:12px 24px;font-size:15px;font-weight:bold;border-radius:10px;cursor:pointer;margin-top:10px}
+.sbtn{padding:6px 10px;font-size:12px;margin-top:6px}
+.btn:disabled{background:#334155;border-color:#475569;color:#94a3b8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:10px 0}
+.card{background:#071830;border:1px solid #0284c7;border-radius:8px;padding:9px;font-size:12px}
+.ditem{display:flex;justify-content:space-between;background:#071830;border:1px solid #0284c7;border-radius:8px;padding:8px 12px;width:100%;margin:4px 0;font-size:13px}
+input.inp{width:100%;padding:9px 12px;border-radius:8px;border:1.5px solid #38bdf8;background:#061529;color:#fff;font-size:14px;margin-top:6px;text-align:center}
+#toast{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:16px;font-weight:bold;color:#facc15;text-shadow:0 2px 6px #000;pointer-events:none;z-index:20;text-align:center}
+</style>
+<script src="https://unpkg.com"></script>
+<script src="https://unpkg.com"></script>
+</head>
+<body>
+<div id="app">
+<div id="toast"></div>
+<div class="top">
+<div class="tag panel">Chuyến <span id="lv">1</span> | Chỉ tiêu <span id="tg">1000</span>$</div>
+<div class="tag panel">Vốn: <span id="mn">0</span>$</div>
+<div class="tag panel">⏱ <span id="tm">75</span>s</div>
+</div>
+<div class="env"><span id="eD">☀️ Ban ngày</span><span id="eM">🌑 Trăng non</span><span id="eT">🌊 Nước đứng</span><span id="eW">⛅ Biển êm</span></div>
+<div class="online-box panel">🌐 Online: <b id="onCnt">1</b> thuyền<br><span id="onStatus" style="color:#7dd3fc">Đang kết nối bãi câu...</span></div>
+<div class="qmenu">
+<button type="button" class="qbtn" id="bCam">🎥 Góc nhìn 3D</button>
+<button type="button" class="qbtn" id="bDex">🐟 Cá & Mực</button>
+<button type="button" class="qbtn" id="bShare">🔗 Mời câu chung</button>
+</div>
+<div id="tBox" class="panel hide"><div style="font-size:11px;color:#facc15;font-weight:bold">LỰC CĂNG DÂY (Giữ kéo - Nhả xả)</div><div class="tbar"><div id="tFill"></div><div class="tdng"></div></div><div style="font-size:12px;font-weight:bold">Khoảng cách: <span id="distTxt">28</span>m</div></div>
+<div class="bot"><button type="button" class="cbtn" id="bL">💡 ĐÈN: TẮT</button><button type="button" class="cbtn main" id="bAct">QUĂNG CẦN</button><button type="button" class="cbtn" id="bShop">🎣 ĐỒ NGHỀ</button></div>
+
+<div id="mStart" class="modal"><div class="cardBox">
+<h2 style="color:#38bdf8;margin:0 0 6px">🚤 CÂU MỰC & CÂU CÁ 3D ONLINE</h2>
+<p style="font-size:13px;line-height:1.5;color:#cbd5e1;margin:6px 0">1. Bấm <b>QUĂNG CẦN</b> (hoặc chạm mặt biển / Space) để ném mồi.<br>2. Phao chìm lút bấm ngay <b>GIẬT CẦN</b>.<br>3. <b>Nhấn giữ</b> quay máy kéo, <b>nhả tay</b> khi báo đỏ.<br>4. Gửi link <b>Mời câu chung</b> để thấy thuyền bạn bè câu cùng!</p>
+<input type="text" id="inpName" class="inp" maxlength="14" placeholder="Nhập tên cần thủ của bạn..." />
+<div id="refInfo" style="font-size:12px;color:#facc15;margin-top:6px">Mã cần thủ: <b id="myRef">CN888</b></div>
+<button type="button" class="btn" id="bStart">NHỔ NEO RA KHƠI</button>
+</div></div>
+
+<div id="mShop" class="modal hide"><div class="cardBox"><h3 style="color:#facc15;margin:0 0 6px">🎣 CỬA HÀNG ĐỒ CÂU 3D</h3><p style="margin:4px 0;font-size:13px">Vốn: <b id="sMn" style="color:#facc15">0$</b></p><div class="grid"><div class="card"><b>🎣 Cần Carbon</b><br><span id="d0">Cấp 1</span><br><button type="button" class="btn sbtn" id="u0">250$</button></div><div class="card"><b>🧵 Dây Dù PE</b><br><span id="d1">Cấp 1</span><br><button type="button" class="btn sbtn" id="u1">250$</button></div><div class="card"><b>🦐 Tôm Giả Egi</b><br><span id="d2">Cấp 1</span><br><button type="button" class="btn sbtn" id="u2">300$</button></div><div class="card"><b>💡 Đèn Cao Áp</b><br><span id="d3">Cấp 1</span><br><button type="button" class="btn sbtn" id="u3">300$</button></div></div><button type="button" class="btn" id="bCloseShop">TIẾP TỤC CÂU</button></div></div>
+<div id="mDex" class="modal hide"><div class="cardBox"><h3 style="color:#38bdf8;margin:0 0 8px">🐟 BỘ SƯU TẬP MỰC & CÁ</h3><div id="dexList"></div><button type="button" class="btn" id="bCloseDex">ĐÓNG</button></div></div>
+<div id="mOver" class="modal hide"><div class="cardBox"><h3 style="color:#f87171;margin:0 0 8px">⏰ HẾT GIỜ CHUYẾN CÂU!</h3><p>Tổng vốn: <b id="fMn" style="color:#facc15">0$</b></p><button type="button" class="btn" id="bRetry">RA KHƠI LẠI</button></div></div>
+</div>
+
+<script>
+var app = document.getElementById("app");
+var save = { mn: 0, lv: 1, u0: 1, u1: 1, u2: 1, u3: 1, c0: 0, c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, name: "", ref: "CN" + Math.floor(1000 + Math.random() * 9000) };
+try { var r = localStorage.getItem("cm3dSave"); if (r) { var p = JSON.parse(r); if (p && typeof p.mn === "number") save = p; } } catch (e) {}
+function persist() { try { localStorage.setItem("cm3dSave", JSON.stringify(save)); } catch (e) {} }
+document.getElementById("myRef").textContent = save.ref;
+if (save.name) document.getElementById("inpName").value = save.name;
+
+var urlP = new URLSearchParams(window.location.search);
+var inv = urlP.get("moi");
+var roomHost = urlP.get("phong") || "baicau3d_chung_vn";
+if (inv) {
+  try {
+    if (!localStorage.getItem("ref3d_" + inv)) {
+      save.mn += 400; localStorage.setItem("ref3d_" + inv, "1"); persist();
+      document.getElementById("refInfo").innerHTML = "Quà mời từ <b>" + inv + "</b>: <b style='color:#4ade80'>+400$</b>";
+    }
+  } catch (e) {}
+}
+
+var ac = null;
+function beep(f, d, t) {
+  try {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!ac && A) ac = new A();
+    if (!ac) return;
+    if (ac.state === "suspended") ac.resume();
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = t || "sine"; o.frequency.value = f; g.gain.value = 0.08;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+
+var toastEl = document.getElementById("toast"), toastT = 0;
+function say(t, c) { toastEl.textContent = t; toastEl.style.color = c || "#facc15"; toastT = 2.4; }
+
+// ================= KHỞI TẠO CẢNH 3D THREE.JS =================
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x38bdf8);
+scene.fog = new THREE.FogExp2(0x38bdf8, 0.0085);
+
+var camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(0, 6.5, 11.5);
+camera.lookAt(0, 0.5, -8);
+var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+app.insertBefore(renderer.domElement, app.firstChild);
+
+window.addEventListener("resize", function() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0c4a6e, 1.1);
+scene.add(hemiLight);
+var dirLight = new THREE.DirectionalLight(0xfef08a, 1.2);
+dirLight.position.set(18, 28, 12);
+scene.add(dirLight);
+
+var seaGeo = new THREE.PlaneGeometry(240, 240, 48, 48);
+seaGeo.rotateX(-Math.PI / 2);
+var seaMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.65, flatShading: true });
+var seaMesh = new THREE.Mesh(seaGeo, seaMat);
+scene.add(seaMesh);
+var seaPos = seaGeo.attributes.position;
+var seaOrigY = new Float32Array(seaPos.count);
+for (var v = 0; v < seaPos.count; v++) seaOrigY[v] = seaPos.getY(v);
+
+var islGroup = new THREE.Group();
+islGroup.position.set(22, 0, -45);
+var hill = new THREE.Mesh(new THREE.ConeGeometry(14, 9, 12), new THREE.MeshStandardMaterial({ color: 0x15803d, flatShading: true }));
+hill.position.y = 4; islGroup.add(hill);
+var sand = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 15.5, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+sand.position.y = 0.2; islGroup.add(sand);
+var lhTower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 11, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+lhTower.position.set(3, 8, 2); islGroup.add(lhTower);
+var lhRed = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 3, 12), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+lhRed.position.set(3, 9, 2); islGroup.add(lhRed);
+var lhTop = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+lhTop.position.set(3, 14.2, 2); islGroup.add(lhTop);
+scene.add(islGroup);
+
+function createBoat3D(hullColor, hasFisher) {
+  var g = new THREE.Group();
+  var hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 6.8), new THREE.MeshStandardMaterial({ color: hullColor || 0xf8fafc, roughness: 0.4 }));
+  hull.position.y = 0.35; g.add(hull);
+  var bow = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.2, 4), new THREE.MeshStandardMaterial({ color: hullColor || 0xf8fafc }));
+  bow.rotation.x = -Math.PI / 2; bow.rotation.z = Math.PI / 4; bow.position.set(0, 0.35, -4.4); g.add(bow);
+  var deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.15, 6.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  deck.position.y = 0.82; g.add(deck);
+  var cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+  cabin.position.set(0, 1.55, 1.4); g.add(cabin);
+  var glass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 0.1), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+  glass.position.set(0, 1.8, 0.28); g.add(glass);
+
+  var bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+  bar.position.set(0, 2.7, -0.5); g.add(bar);
+  var pLight = new THREE.PointLight(0xfef08a, 0, 24);
+  pLight.position.set(0, 2.6, -1.5); g.add(pLight);
+
+  if (hasFisher) {
+    var fisher = new THREE.Group();
+    fisher.position.set(0.3, 0.9, -1.6);
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.15, 10), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    body.position.y = 0.6; fisher.add(body);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfed7aa }));
+    head.position.y = 1.4; fisher.add(head);
+    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+    cap.position.y = 1.55; fisher.add(cap);
+    g.add(fisher);
+    g.userData.fisher = fisher;
+  }
+  g.userData.light = pLight;
+  return g;
+}
+
+var myBoat = createBoat3D(0xf8fafc, true);
+scene.add(myBoat);
+
+var rodGroup = new THREE.Group();
+rodGroup.position.set(0.55, 1.9, -1.8);
+myBoat.add(rodGroup);
+
+var rodGeo = new THREE.CylinderGeometry(0.012, 0.042, 3.6, 8);
+rodGeo.translate(0, 1.8, 0);
+rodGeo.rotateX(-Math.PI / 2.6);
+var rodMesh = new THREE.Mesh(rodGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
+rodGroup.add(rodMesh);
+
+var reelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8 }));
+reelMesh.rotation.z = Math.PI / 2; reelMesh.position.set(0, 0.32, -0.35);
+rodGroup.add(reelMesh);
+
+var floatGroup = new THREE.Group();
+var floatBody = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.45, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+floatGroup.add(floatBody);
+var floatLed = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+floatLed.position.y = 0.26; floatGroup.add(floatLed);
+var egiMesh = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+egiMesh.rotation.x = Math.PI / 2; egiMesh.position.y = -0.55; floatGroup.add(egiMesh);
+scene.add(floatGroup);
+
+var lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -5)]);
+var lineMat = new THREE.LineBasicMaterial({ color: 0xe0f2fe });
+var lineMesh = new THREE.Line(lineGeo, lineMat);
+scene.add(lineMesh);
+
+var catchGroup = new THREE.Group();
+var catchBody = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 10), new THREE.MeshStandardMaterial({ color: 0xf43f5e }));
+catchBody.rotation.x = Math.PI / 2;
+catchGroup.add(catchBody);
+catchGroup.visible = false;
+scene.add(catchGroup);
+
+var peers = {}, remoteBoats = {}, myPeer = null, myId = "";
+function makeNameSprite(txt) {
+  var c = document.createElement("canvas"); c.width = 256; c.height = 64;
+  var cx = c.getContext("2d");
+  cx.fillStyle = "rgba(6,20,40,0.75)"; cx.fillRect(16, 12, 224, 40);
+  cx.font = "bold 24px Arial"; cx.fillStyle = "#facc15"; cx.textAlign = "center";
+  cx.fillText(txt, 128, 40);
+  var tex = new THREE.CanvasTexture(c);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+  sp.scale.set(4.5, 1.1, 1);
+  return sp;
+}
+
+function updateOnlineUI() {
+  var cnt = 1 + Object.keys(remoteBoats).length;
+  document.getElementById("onCnt").textContent = cnt;
+}
+
+function removeRemote(id) {
+  if (remoteBoats[id]) { scene.remove(remoteBoats[id]); delete remoteBoats[id]; }
+  delete peers[id];
+  updateOnlineUI();
+}
+
+function handlePeerData(id, data) {
+  if (!data || !data.name) return;
+  if (!remoteBoats[id]) {
+    var rb = createBoat3D(0x38bdf8, true);
+    var slot = Object.keys(remoteBoats).length + 1;
+    var side = (slot % 2 === 1) ? 1 : -1;
+    var distSlot = Math.ceil(slot / 2);
+    rb.position.set(side * (9 + distSlot * 7), 0, -4 - distSlot * 5);
+    rb.rotation.y = side * 0.25;
+    var lbl = makeNameSprite(data.name);
+    lbl.position.set(0, 4.2, 0);
+    rb.add(lbl);
+    scene.add(rb);
+    remoteBoats[id] = rb;
+    updateOnlineUI();
+    say("🚤 " + data.name + " vừa cập bến câu cùng!", "#4ade80");
+  }
+  var b = remoteBoats[id];
+  b.userData.light.intensity = data.lamp ? 2.2 : 0;
+  b.userData.state = data.ph;
+}
+
+function bindConn(conn) {
+  conn.on("open", function() { peers[conn.peer] = conn; updateOnlineUI(); });
+  conn.on("data", function(d) {
+    handlePeerData(conn.peer, d);
+    if (d && d.peerList && Array.isArray(d.peerList)) {
+      for (var k = 0; k < d.peerList.length; k++) {
+        var pid = d.peerList[k];
+        if (pid && pid !== myId && !peers[pid]) {
+          var c2 = myPeer.connect(pid);
+          if (c2) bindConn(c2);
+        }
+      }
+    }
+  });
+  conn.on("close", function() { removeRemote(conn.peer); });
+  conn.on("error", function() { removeRemote(conn.peer); });
+}
+
+function initOnline() {
+  if (typeof Peer === "undefined") { document.getElementById("onStatus").textContent = "Chế độ Offline"; return; }
+  myPeer = new Peer(roomHost);
+  myPeer.on("open", function(id) { myId = id; document.getElementById("onStatus").textContent = "Chủ bãi câu (Đang mở)"; });
+  myPeer.on("connection", function(conn) { bindConn(conn); });
+  myPeer.on("error", function(err) {
+    if (err.type === "unavailable-id") {
+      myPeer = new Peer();
+      myPeer.on("open", function(id2) {
+        myId = id2; document.getElementById("onStatus").textContent = "Đã vào bãi câu chung";
+        var conn = myPeer.connect(roomHost);
+        if (conn) bindConn(conn);
+      });
+      myPeer.on("connection", function(conn) { bindConn(conn); });
+    }
+  });
+  setInterval(function() {
+    var payload = { name: save.name || ("NgưPhủ_" + save.ref.slice(-3)), lamp: lamp, ph: ph, peerList: Object.keys(peers) };
+    for (var pid in peers) { if (peers[pid] && peers[pid].open) peers[pid].send(payload); }
+  }, 1000);
+}
+
+var st = "START", ph = "IDLE", tm = 75, tmr = null, camMode = 0;
+var lamp = false, dayT = 0.25, night = false, moon = 0, tide = 0, tideT = "🌊 Nước đứng", wea = "CLEAR", wT = 0, wav = 0;
+var flt = { x: 0, z: -12, dip: 0, wT: 0, bT: 0 };
+var fgt = { ten: 40, dist: 28, fish: null, pull: false, sT: 0 };
+
+var IT0 = { id: "c0", n: "Mực Ống Khơi", v: 220, s: 0.92, col: 0xf43f5e, sc: 1.0 };
+var IT1 = { id: "c1", n: "Cá Hồng Biển", v: 260, s: 1.0, col: 0xfb7185, sc: 1.05 };
+var IT2 = { id: "c2", n: "Mực Lá Đại Dương", v: 340, s: 1.15, col: 0x38bdf8, sc: 1.2 };
+var IT3 = { id: "c3", n: "Cá Thu Ngừ Khơi", v: 420, s: 1.28, col: 0x0284c7, sc: 1.35 };
+var IT4 = { id: "c4", n: "Mực Nang Vân Hổ", v: 520, s: 1.42, col: 0xa855f7, sc: 1.5 };
+var IT5 = { id: "c5", n: "Mực Chúa Khổng Lồ", v: 980, s: 1.72, col: 0xdc2626, sc: 2.0 };
+var LIST = [IT0, IT1, IT2, IT3, IT4, IT5];
+function getTg() { return Math.round(1000 * Math.pow(1.6, save.lv - 1)); }
+function getCost(i) { var l = i === 0 ? save.u0 : (i === 1 ? save.u1 : (i === 2 ? save.u2 : save.u3)); return Math.round((i < 2 ? 250 : 300) * Math.pow(1.55, l - 1)); }
+function updHud() {
+  document.getElementById("lv").textContent = save.lv;
+  document.getElementById("tg").textContent = getTg();
+  document.getElementById("mn").textContent = save.mn;
+  document.getElementById("tm").textContent = tm;
+}
+
+function setLamp(v) {
+  lamp = v;
+  var b = document.getElementById("bL");
+  b.textContent = lamp ? "💡 ĐÈN: BẬT" : "💡 ĐÈN: TẮT";
+  b.className = lamp ? "cbtn on" : "cbtn";
+  myBoat.userData.light.intensity = lamp ? 2.5 : 0;
+  beep(lamp ? 560 : 320, 0.1);
+}
+
+function randEnv() {
+  moon = Math.floor(Math.random() * 3);
+  var r = Math.floor(Math.random() * 4);
+  tide = r === 1 ? 0.03 : (r === 2 ? -0.03 : (r === 3 ? 0.05 : 0));
+  tideT = r === 1 ? "➡️ Nước lớn" : (r === 2 ? "⬅️ Nước ròng" : (r === 3 ? "💨 Chảy xiết" : "🌊 Nước đứng"));
+  var w = Math.floor(Math.random() * 4);
+  wea = w === 2 ? "WINDY" : (w === 3 ? "RAIN" : "CLEAR");
+  wT = 18; updEnv();
+}
+
+function updEnv() {
+  night = dayT >= 0.5;
+  document.getElementById("eD").textContent = night ? "🌙 Ban đêm" : "☀️ Ban ngày";
+  document.getElementById("eM").textContent = night ? (moon === 1 ? "🌓 Trăng khuyết" : (moon === 2 ? "🌕 Trăng rằm" : "🌑 Trăng non")) : "🌤️ Nắng";
+  document.getElementById("eT").textContent = tideT;
+  document.getElementById("eW").textContent = wea === "WINDY" ? "🌬️ Gió giật" : (wea === "RAIN" ? "🌧️ Mưa rào" : "⛅ Biển êm");
+  if (night) {
+    scene.background.setHex(0x030816); scene.fog.color.setHex(0x030816);
+    hemiLight.intensity = 0.25; dirLight.intensity = moon === 2 ? 0.45 : 0.15; seaMat.color.setHex(0x06203a);
+  } else {
+    var skyHex = wea === "RAIN" ? 0x475569 : 0x38bdf8;
+    scene.background.setHex(skyHex); scene.fog.color.setHex(skyHex);
+    hemiLight.intensity = wea === "RAIN" ? 0.65 : 1.1; dirLight.intensity = wea === "RAIN" ? 0.5 : 1.25; seaMat.color.setHex(0x0284c7);
+  }
+}
+
+function setAct(t, c) { var b = document.getElementById("bAct"); b.textContent = t; b.className = "cbtn main " + (c || ""); }
+function pick() {
+  var r = Math.random() + (save.u2 - 1) * 0.05 + (wea === "RAIN" ? 0.06 : 0);
+  if (r > 0.94) return IT5; if (r > 0.80) return IT4; if (r > 0.64) return IT3;
+  if (r > 0.45) return IT2; if (r > 0.24) return IT1; return IT0;
+}
+
+function cast() {
+  if (st !== "PLAY") return;
+  if (ph === "IDLE") {
+    ph = "WAIT"; flt.x = (Math.random() - 0.5) * 8; flt.z = -11 - Math.random() * 8; flt.dip = 0;
+    var lb = (night && lamp) ? (moon === 2 ? 0.9 : 0.6) : (night ? 1.9 : 1);
+    flt.wT = Math.max(1.3, (2.3 + Math.random() * 2.3) * lb / (1 + (save.u2 - 1) * 0.12));
+    setAct("THU CẦN", ""); beep(420, 0.12); say("Đã quăng phao & mồi tôm giả 3D...", "#7dd3fc");
+  } else if (ph === "WAIT") {
+    ph = "IDLE"; setAct("QUĂNG CẦN", ""); say("Thu cần quá sớm!", "#94a3b8");
+  } else if (ph === "BITE") {
+    ph = "FIGHT"; fgt.fish = pick(); fgt.ten = 40; fgt.dist = 22 + Math.floor(Math.random() * 12) + save.lv * 2;
+    fgt.pull = true; fgt.sT = 1.5;
+    catchBody.material.color.setHex(fgt.fish.col); catchGroup.scale.setScalar(fgt.fish.sc); catchGroup.visible = true;
+    document.getElementById("tBox").classList.remove("hide");
+    setAct("GIỮ QUAY MÁY KÉO!", "on"); beep(680, 0.2); say("DÍNH " + fgt.fish.n.toUpperCase() + "!", "#facc15");
+  }
+}
+
+function endFgt(w) {
+  document.getElementById("tBox").classList.add("hide"); catchGroup.visible = false;
+  ph = "IDLE"; fgt.pull = false; setAct("QUĂNG CẦN", "");
+  if (w) {
+    save.mn += fgt.fish.v; save[fgt.fish.id] = (save[fgt.fish.id] || 0) + 1;
+    persist(); updHud(); beep(880, 0.25); say("+" + fgt.fish.v + "$ (" + fgt.fish.n + ")", "#4ade80");
+  } else { beep(150, 0.35, "sawtooth"); say("ĐỨT CƯỚC / SẨY MẤT RỒI!", "#ef4444"); }
+}
+
+function startSes() {
+  st = "PLAY"; ph = "IDLE"; tm = 75; dayT = save.lv % 2 === 1 ? 0.35 : 0.55;
+  setLamp(dayT >= 0.5); randEnv(); updHud(); setAct("QUĂNG CẦN", "");
+  document.getElementById("tBox").classList.add("hide");
+  if (tmr) clearInterval(tmr);
+  tmr = setInterval(function() {
+    if (st !== "PLAY") return;
+    tm--; var pn = dayT >= 0.5; dayT = (dayT + 1 / 75) % 1; var cn = dayT >= 0.5;
+    if (!pn && cn) say("🌙 TRỜI TỐI! BẬT ĐÈN TÀU ĐỂ DỤ MỰC & CÁ!", "#facc15");
+    if (pn && !cn) say("☀️ BÌNH MINH! TẮT ĐÈN TIẾT KIỆM DẦU", "#38bdf8");
+    updEnv();
+    if (lamp) {
+      var fc = Math.max(2, 4 - Math.floor((save.u3 - 1) / 2));
+      if (!cn) { save.mn = Math.max(0, save.mn - fc); say("⛽ Tốn dầu bật đèn ngày (-" + fc + "$)", "#fb923c"); }
+      else if (tm % 2 === 0) save.mn = Math.max(0, save.mn - 1);
+    }
+    if (--wT <= 0) { randEnv(); say("🌊 Con nước & thời tiết thay đổi!", "#7dd3fc"); }
+    updHud();
+    if (tm <= 0) {
+      clearInterval(tmr);
+      if (save.mn >= getTg()) { save.lv++; persist(); say("🎉 VƯỢT CHỈ TIÊU! CHUYẾN " + save.lv, "#4ade80"); startSes(); }
+      else { st = "OVER"; document.getElementById("fMn").textContent = save.mn + "$"; document.getElementById("mOver").classList.remove("hide"); }
+    }
+  }, 1000);
+}
+
+function updShop() {
+  document.getElementById("sMn").textContent = save.mn + "$";
+  var ls = [save.u0, save.u1, save.u2, save.u3];
+  for (var i = 0; i < 4; i++) {
+    document.getElementById("d" + i).textContent = "Cấp " + ls[i];
+    var b = document.getElementById("u" + i), c = getCost(i); b.textContent = c + "$"; b.disabled = save.mn < c;
+  }
+}
+
+function updDex() {
+  var box = document.getElementById("dexList"); box.innerHTML = "";
+  for (var i = 0; i < LIST.length; i++) {
+    var it = LIST[i], d = document.createElement("div"); d.className = "ditem";
+    d.innerHTML = "<span style='font-weight:bold'>" + it.n + " (" + it.v + "$)</span><span>Đã câu: <b>" + (save[it.id] || 0) + "</b></span>";
+    box.appendChild(d);
+  }
+}
+
+document.getElementById("bStart").onclick = function() {
+  var nm = document.getElementById("inpName").value.trim();
+  save.name = nm || ("NgưPhủ_" + save.ref.slice(-3));
+  persist();
+  var myLbl = makeNameSprite(save.name);
+  myLbl.position.set(0, 4.2, 0);
+  myBoat.add(myLbl);
+  document.getElementById("mStart").classList.add("hide");
+  initOnline();
+  startSes();
+};
+document.getElementById("bRetry").onclick = function() { document.getElementById("mOver").classList.add("hide"); startSes(); };
+document.getElementById("bL").onclick = function() { if (st === "PLAY") setLamp(!lamp); };
+document.getElementById("bCam").onclick = function() {
+  camMode = (camMode + 1) % 3;
+  if (camMode === 0) { camera.position.set(0, 6.5, 11.5); camera.lookAt(0, 0.5, -8); }
+  else if (camMode === 1) { camera.position.set(6.5, 4.5, 6.5); camera.lookAt(0, 0.8, -6); }
+  else { camera.position.set(0, 14, 10); camera.lookAt(0, 0, -10); }
+};
+document.getElementById("bShop").onclick = function() { if (st === "PLAY") { st = "SHOP"; document.getElementById("mShop").classList.remove("hide"); updShop(); } };
+document.getElementById("bCloseShop").onclick = function() { document.getElementById("mShop").classList.add("hide"); st = "PLAY"; };
+document.getElementById("bDex").onclick = function() { if (st === "PLAY") { st = "DEX"; document.getElementById("mDex").classList.remove("hide"); updDex(); } };
+document.getElementById("bCloseDex").onclick = function() { document.getElementById("mDex").classList.add("hide"); st = "PLAY"; };
+document.getElementById("bShare").onclick = function() {
+  var u = window.location.origin + window.location.pathname + "?phong=" + encodeURIComponent(roomHost) + "&moi=" + save.ref;
+  if (navigator.clipboard) navigator.clipboard.writeText(u);
+  say("Đã chép link câu chung! Gửi bạn bè vào cùng bãi nhé!", "#4ade80");
+};
+document.getElementById("u0").onclick = function() { var c = getCost(0); if (save.mn >= c) { save.mn -= c; save.u0++; persist(); beep(720, 0.15); updHud(); updShop(); } };
+document.getElementById("u1").onclick = function() { var c = getCost(1); if (save.mn >= c) { save.mn -= c; save.u1++; persist(); beep(720, 0.15); updHud(); updShop(); } };
+document.getElementById("u2").onclick = function() { var c = getCost(2); if (save.mn >= c) { save.mn -= c; save.u2++; persist(); beep(720, 0.15); updHud(); updShop(); } };
+document.getElementById("u3").onclick = function() { var c = getCost(3); if (save.mn >= c) { save.mn -= c; save.u3++; persist(); beep(720, 0.15); updHud(); updShop(); } };
+
+var bA = document.getElementById("bAct");
+bA.onpointerdown = function(e) { e.preventDefault(); if (ph === "FIGHT") fgt.pull = true; else cast(); };
+bA.onpointerup = function() { fgt.pull = false; }; bA.onpointerleave = function() { fgt.pull = false; };
+renderer.domElement.onpointerdown = function(e) { e.preventDefault(); if (ph === "FIGHT") fgt.pull = true; else cast(); };
+renderer.domElement.onpointerup = function() { fgt.pull = false; };
+window.onkeydown = function(e) { if (e.code === "Space") { e.preventDefault(); if (ph === "FIGHT") fgt.pull = true; else cast(); } };
+window.onkeyup = function(e) { if (e.code === "Space") fgt.pull = false; };
+
+function animate() {
+  requestAnimationFrame(animate);
+  wav += wea === "CLEAR" ? 0.04 : 0.085;
+  if (toastT > 0) { toastT -= 1 / 60; if (toastT <= 0) toastEl.textContent = ""; }
+
+  for (var v = 0; v < seaPos.count; v++) {
+    var px = seaPos.getX(v), pz = seaPos.getZ(v);
+    var wy = Math.sin(px * 0.25 + wav) * 0.25 + Math.cos(pz * 0.2 + wav * 0.8) * 0.25;
+    seaPos.setY(v, seaOrigY[v] + wy);
+  }
+  seaPos.needsUpdate = true;
+
+  myBoat.position.y = Math.sin(wav) * 0.12;
+  myBoat.rotation.z = Math.sin(wav * 0.8) * 0.035;
+  myBoat.rotation.x = Math.cos(wav * 0.7) * 0.025;
+  for (var id in remoteBoats) {
+    var rb = remoteBoats[id];
+    rb.position.y = Math.sin(wav + 1.5) * 0.14;
+    rb.rotation.z = Math.cos(wav * 0.8) * 0.04;
+  }
+
+  lhTop.rotation.y += 0.03;
+
+  if (st === "PLAY") {
+    if (ph === "WAIT") {
+      flt.x += tide; if (flt.x < -8) flt.x = -8; if (flt.x > 8) flt.x = 8;
+      flt.dip = Math.sin(wav * 2.5) * 0.08;
+      flt.wT -= 1 / 60;
+      if (flt.wT <= 0) { ph = "BITE"; flt.bT = 1.15 + (save.u0 - 1) * 0.15; setAct("GIẬT CẦN NGAY!", "bite"); beep(920, 0.14); }
+    } else if (ph === "BITE") {
+      flt.dip = -0.35 + Math.sin(wav * 14) * 0.12;
+      flt.bT -= 1 / 60;
+      if (flt.bT <= 0) { ph = "IDLE"; setAct("QUĂNG CẦN", ""); say("Chậm tay rồi! Cá/Mực đã nhả mồi!", "#94a3b8"); }
+    } else if (ph === "FIGHT") {
+      var rp = 0.19 + (save.u0 - 1) * 0.035, lm = 100 + (save.u1 - 1) * 12;
+      fgt.sT -= 1 / 60; var sm = fgt.sT < 0 ? 1.45 : 1; if (fgt.sT < -1.2) fgt.sT = 1.8;
+      if (fgt.pull) { fgt.ten += (0.6 * fgt.fish.s * sm) * (100 / lm); fgt.dist -= rp; reelMesh.rotation.x += 0.35; }
+      else { fgt.ten -= 0.58; fgt.dist += 0.075 * fgt.fish.s; }
+      flt.x = Math.sin(wav * 4.5) * (fgt.dist * 0.15);
+      flt.z = -5 - (fgt.dist / 35) * 14;
+      document.getElementById("tFill").style.width = Math.min(100, Math.max(0, fgt.ten)) + "%";
+      document.getElementById("distTxt").textContent = Math.max(0, fgt.dist).toFixed(1);
+      if (fgt.ten >= 100) endFgt(false); else if (fgt.dist <= 0) endFgt(true);
+    }
+  }
+
+  var targetRot = ph === "FIGHT" ? (fgt.pull ? 0.38 : 0.15) : (ph === "BITE" ? 0.12 : 0);
+  rodGroup.rotation.x += (targetRot - rodGroup.rotation.x) * 0.15;
+  if (myBoat.userData.fisher) myBoat.userData.fisher.rotation.x = -rodGroup.rotation.x * 0.5;
+
+  if (ph === "IDLE") {
+    floatGroup.visible = false;
+    lineMesh.visible = false;
+  } else {
+    floatGroup.visible = true;
+    lineMesh.visible = true;
+    floatGroup.position.set(flt.x, 0.15 + flt.dip, flt.z);
+    floatLed.material.color.setHex(ph === "BITE" ? 0xef4444 : 0x22c55e);
+
+    if (ph === "FIGHT") {
+      catchGroup.visible = true;
+      catchGroup.position.set(flt.x, -0.35, flt.z - 0.5);
+      catchGroup.rotation.y = Math.sin(wav * 8) * 0.45;
+    }
+
+    var tipWorld = new THREE.Vector3(0, 1.35, -3.2);
+    rodGroup.localToWorld(tipWorld);
+    var fltWorld = new THREE.Vector3(flt.x, 0.4 + flt.dip, flt.z);
+    lineGeo.setFromPoints([tipWorld, fltWorld]);
+  }
+
+  renderer.render(scene, camera);
+}
+
+updHud();
+animate();
+</script>
+</body>
+</html>
